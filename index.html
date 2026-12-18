@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="sk" data-stage="intro" data-state="choose" data-picked="none">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#111214">
+<title>Odlety · Brno – ???</title>
+<meta name="description" content="Jiří, niekam spolu letíme. Kam? Zistíš, keď prejdeš letiskom.">
+<meta property="og:title" content="Jiří, niekam spolu letíme">
+<meta property="og:description" content="Kam? Zistíš, keď prejdeš letiskom.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://www-wewe.github.io/odlet/">
+<meta property="og:image" content="https://www-wewe.github.io/odlet/letenka.png">
+<meta property="og:image:width" content="1600">
+<meta property="og:image:height" content="640">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="fonts/barlow-condensed-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<div class="page">
+
+  <header class="plate">
+    <p class="plate-name">Odlety <span>Let pre dvoch</span></p>
+    <span class="flaps clock" aria-hidden="true">--:--</span>
+  </header>
+
+  <p class="testbar">Testovací režim: postup sa v telefóne neukladá a predmet e-mailu začína [TEST].</p>
+
+  <section class="intro">
+    <h1 id="title">Jiří, niekam spolu letíme.</h1>
+    <p class="lead">Kam? To ti zatiaľ nepoviem. Na tabuli chýba cieľ. Prejdi letiskom, zvládni šesť úloh a cieľ sa ti odkryje písmeno po písmene.</p>
+  </section>
+
+  <section class="route" aria-label="Odletová tabuľa">
+    <div class="route-row">
+      <span class="label lfrom">Odlet</span>
+      <span class="label lto">Cieľ</span>
+      <span class="flaps from" aria-hidden="true">???</span>
+      <svg class="plane" viewBox="0 0 64 64" aria-hidden="true"><path d="M61 32c0-2.1-1.9-3.6-4.6-3.6H41.2L27.4 8.5h-6.3l7.4 19.9H15.3l-5-6.5H4.6l3 10.1-3 10.1h5.7l5-6.5h13.2l-7.4 19.9h6.3l13.8-19.9h15.2C59.1 35.6 61 34.1 61 32z"/></svg>
+      <span class="flaps dest" aria-hidden="true">??????</span>
+    </div>
+    <div class="route-meta">
+      <div>
+        <span class="label">Stav</span>
+        <span class="flaps state-flaps" aria-hidden="true">PRÍPRAVA</span>
+      </div>
+      <div>
+        <span class="label">Úlohy</span>
+        <ol class="progress" aria-hidden="true"><li></li><li></li><li></li><li></li><li></li><li></li></ol>
+      </div>
+    </div>
+    <p class="sr-only" id="route-sr"></p>
+  </section>
+
+  <div class="start">
+    <button id="start" class="confirm" type="button">Začať odbavenie</button>
+  </div>
+
+  <section class="task" id="task">
+    <h2 id="q" tabindex="-1"></h2>
+    <p class="sub" id="q-sub"></p>
+    <div id="answer-area"></div>
+    <button class="textbtn hintbtn" id="hint-btn" type="button">Nápoveda</button>
+    <p class="feedback" id="feedback" aria-live="polite"></p>
+    <button class="confirm next" id="next" type="button"></button>
+  </section>
+
+  <section class="finale" id="finale">
+    <p class="lead" id="finale-lead"></p>
+    <form id="ticket-form" class="form" novalidate>
+    <fieldset class="board">
+      <legend class="sr-only">Termín letu tam a späť, rok 2027</legend>
+      <div class="cols" aria-hidden="true"><span>Odlet – návrat 2027</span><span>Stav</span></div>
+
+      <label class="flight">
+        <input class="sr-only" type="radio" name="termin" value="jan16" data-label="16. 1. – 18. 1. 2027 (sobota – pondelok, 2 noci)" data-short="16. 1. – 18. 1." data-date="16. 1. – 18. 1. 2027" data-detail="sobota – pondelok · 2 noci">
+        <span class="flaps date" aria-hidden="true">16.01-18.01</span>
+        <span class="meta">
+          <span class="days">so – po · 2&nbsp;noci<span class="sr-only">: sobota 16. januára až pondelok 18. januára 2027</span></span>
+          <span class="flaps status" aria-hidden="true">        </span>
+        </span>
+      </label>
+
+      <label class="flight">
+        <input class="sr-only" type="radio" name="termin" value="jan30" data-label="30. 1. – 1. 2. 2027 (sobota – pondelok, 2 noci)" data-short="30. 1. – 1. 2." data-date="30. 1. – 1. 2. 2027" data-detail="sobota – pondelok · 2 noci">
+        <span class="flaps date" aria-hidden="true">30.01-01.02</span>
+        <span class="meta">
+          <span class="days">so – po · 2&nbsp;noci<span class="sr-only">: sobota 30. januára až pondelok 1. februára 2027</span></span>
+          <span class="flaps status" aria-hidden="true">        </span>
+        </span>
+      </label>
+
+      <label class="flight">
+        <input class="sr-only" type="radio" name="termin" value="feb04" data-label="4. 2. – 7. 2. 2027 (štvrtok – nedeľa, 3 noci)" data-short="4. 2. – 7. 2." data-date="4. 2. – 7. 2. 2027" data-detail="štvrtok – nedeľa · 3 noci">
+        <span class="flaps date" aria-hidden="true">04.02-07.02</span>
+        <span class="meta">
+          <span class="days">št – ne · 3&nbsp;noci<span class="sr-only">: štvrtok 4. februára až nedeľa 7. februára 2027</span></span>
+          <span class="flaps status" aria-hidden="true">        </span>
+        </span>
+      </label>
+
+      <label class="flight">
+        <input class="sr-only" type="radio" name="termin" value="feb05" data-label="5. 2. – 7. 2. 2027 (piatok – nedeľa, 2 noci)" data-short="5. 2. – 7. 2." data-date="5. 2. – 7. 2. 2027" data-detail="piatok – nedeľa · 2 noci">
+        <span class="flaps date" aria-hidden="true">05.02-07.02</span>
+        <span class="meta">
+          <span class="days">pi – ne · 2&nbsp;noci<span class="sr-only">: piatok 5. februára až nedeľa 7. februára 2027</span></span>
+          <span class="flaps status" aria-hidden="true">        </span>
+        </span>
+      </label>
+    </fieldset>
+
+    <div class="compose">
+      <div class="remark">
+        <label for="note">Odkaz pre mňa <span>(nepovinné)</span></label>
+        <textarea id="note" name="odkaz" rows="1" maxlength="600" placeholder="Sem môžeš napísať čokoľvek."></textarea>
+      </div>
+      <button id="send" class="confirm" type="submit" aria-describedby="hint">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="1.5"/><path d="m3.8 6.6 8.2 6.3 8.2-6.3"/></svg>
+        <span>Poslať rezerváciu</span>
+      </button>
+      <p class="hint" id="hint" aria-live="polite">Najprv zvoľ jeden z letov.</p>
+    </div>
+
+    <section class="outcome mailing" aria-live="polite">
+      <h2>Posledný krok.</h2>
+      <p>V e-maile máš pripravenú rezerváciu na tento termín. Stačí ju odoslať.</p>
+      <p class="receipt"><span class="receipt-date" data-chosen-date></span><span class="receipt-detail" data-chosen-detail></span></p>
+      <div class="actions">
+        <button id="sent-done" class="confirm" type="button">Hotovo, e-mail je odoslaný</button>
+        <a id="mail-again" class="outline" href="#">Otvoriť e-mail znova</a>
+      </div>
+      <div class="manual">
+        <p>Neotvoril sa e-mail? Pošli mi rezerváciu na adresu <strong id="mail-to"></strong>.</p>
+        <button id="copy" class="textbtn" type="button">Skopírovať text rezervácie</button>
+      </div>
+      <button class="textbtn change" type="button">Zmeniť termín</button>
+    </section>
+
+    <section class="outcome done" aria-live="polite">
+      <h2>Odbavené.</h2>
+      <p class="receipt"><span class="receipt-date" data-chosen-date></span><span class="receipt-detail" data-chosen-detail></span></p>
+      <p>Termín mám zapísaný a letenky kúpim presne naň. Šťastnú cestu a veselé Vianoce.</p>
+      <button class="textbtn change" type="button">Zmeniť termín</button>
+    </section>
+    </form>
+  </section>
+
+  <footer class="foot">Veselé Vianoce.</footer>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
