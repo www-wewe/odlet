@@ -10,13 +10,18 @@
     for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
     return new TextDecoder().decode(u);
   }
-  var SECRET = JSON.parse(dec('eyJkZXN0IjogIkxPTkTDnU4iLCAibm9tIjogIkxvbmTDvW4iLCAiZ2VuIjogIkxvbmTDvW5hIiwgInRpdGxlIjogIkppxZnDrSwgbGV0w61tZSBkbyBMb25kw71uYS4iLCAibGVhZCI6ICLDgW5vLCA8c3Ryb25nPmRvIExvbmTDvW5hPC9zdHJvbmc+LCBzcG9sdSBhIHYgemltZSAyMDI3LiBMZXRlbmt5IHPDuiB0dm9qIHZpYW5vxI1uw70gZGFyxI1layBhIHRlcm3DrW4gdnliZXLDocWhIHR5OiB6dm/EviBqZWRlbiB6IGxldG92IGEgcG/FoWxpIG1pIHJlemVydsOhY2l1LiIsICJvayI6IFsibG9uZHluIiwgImxvbmRvbiJdLCAiZ2l2ZXVwIjogIkRvIExvbmTDvW5hISBOZXZhZMOtLCBhaiB0YWsgc2kgdG8genZsw6Fkb2wuIiwgInJpZ2h0IjogIsOBbm8sIGRvIExvbmTDvW5hISJ9'));
+  var SECRET = JSON.parse(dec('eyJkZXN0IjogIkxPTkTDnU4iLCAibm9tIjogIkxvbmTDvW4iLCAiZ2VuIjogIkxvbmTDvW5hIiwgInRpdGxlIjogIkppxZnDrSwgbGV0w61tZSBkbyBMb25kw71uYS4iLCAibGFuZGVkIjogIsOBbm8sIDxzdHJvbmc+ZG8gTG9uZMO9bmE8L3N0cm9uZz4sIHNwb2x1IGEgdiB6aW1lIDIwMjcuIExldGVua3kgc8O6IHR2b2ogdmlhbm/EjW7DvSBkYXLEjWVrLiBLw71tIHNpIHZ5YmVyaWXFoSB0ZXJtw61uLCDEjWFrw6EgxaVhIGXFoXRlIHBvc2xlZG7DoSBrb250cm9sYTogcMOhciBvdMOhem9rIG8gdHZvamVqIHNwb2x1Y2VzdHVqw7pjZWouIiwgImxlYWQiOiAiS29udHJvbG91IHNpIHByZcWhaWVsLiBMZXRlbmt5IGRvIDxzdHJvbmc+TG9uZMO9bmE8L3N0cm9uZz4gc8O6IHR2b2ogdmlhbm/EjW7DvSBkYXLEjWVrIGEgdGVybcOtbiB2eWJlcsOhxaEgdHk6IHp2b8S+IGplZGVuIHogbGV0b3YgYSBwb8WhbGkgbWkgcmV6ZXJ2w6FjaXUuIiwgIm9rIjogWyJsb25keW4iLCAibG9uZG9uIl0sICJnaXZldXAiOiAiRG8gTG9uZMO9bmEhIE5ldmFkw60sIGFqIHRhayBzaSB0byB6dmzDoWRvbC4iLCAicmlnaHQiOiAiw4FubywgZG8gTG9uZMO9bmEhIn0='));
   var TO = ['lenkova.veronika99', 'gmail.com'].join('@');
-  var STORE_KEY = 'odlet-v1';
-  var TEST = /[?&]test\b/.test(location.search);
-  var RESET = /[?&]reset\b/.test(location.search);
+  var STORE_KEY = 'odlet-v2';
+  var Q = location.search;
+  var TEST = /[?&]test\b/.test(Q);
+  var RESET = /[?&]reset\b/.test(Q);
+  var NOGAME = TEST && /[?&]nogame\b/.test(Q);
+  var AUTOTEST = TEST && /[?&]autotest\b/.test(Q);
+  var TS = TEST ? parseFloat((Q.match(/[?&]ts=([\d.]+)/) || [])[1]) || 1 : 1;
 
   var REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var FINE = !!(window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches);
   var DRUM = 'ABCDEFGHIJKLMNOPRSTUVZ0123456789';
   var HALF = 46; // ms per half of one flap fall
 
@@ -33,7 +38,11 @@
   var nextBtn = $('#next');
   var routeSr = $('#route-sr');
   var finaleLead = $('#finale-lead');
-  var progress = Array.prototype.slice.call(document.querySelectorAll('.progress li'));
+  var landedSec = $('#landed');
+  var landedLead = $('#landed-lead');
+  var toQuiz = $('#to-quiz');
+  var dotsLabel = $('#dots-label');
+  var dotsList = $('.progress');
 
   var form = document.getElementById('ticket-form');
   var flights = Array.prototype.slice.call(form.querySelectorAll('.flight'));
@@ -211,17 +220,93 @@
   }, 1000);
 
   /* ------------------------------------------------------------------
-     The airport: six steps, each one reveals part of the destination.
+     The destination arrives in the wrong order: every letter lands in
+     a slot that is not its own, and only the final answer sorts them.
      ------------------------------------------------------------------ */
   var DEST = SECRET.dest;
-  var REVEAL = [5, 1, 3, 2, 4, 0]; // position uncovered by step i
+  var N = DEST.length;
+  var perm, order; // perm[slot] = index of the letter shown there; order = slots in reveal order
 
-  function destText(solved) {
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1)), t = a[i];
+      a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  function nothingInPlace(p) {
+    for (var s = 0; s < N; s++) if (DEST.charAt(p[s]) === DEST.charAt(s)) return false;
+    return true;
+  }
+
+  function isPerm(a) {
+    if (!Array.isArray(a) || a.length !== N) return false;
+    var seen = {};
+    for (var i = 0; i < N; i++) {
+      if (typeof a[i] !== 'number' || a[i] < 0 || a[i] >= N || seen[a[i]]) return false;
+      seen[a[i]] = 1;
+    }
+    return true;
+  }
+
+  function makeScramble() {
+    var p = null;
+    for (var t = 0; t < 500; t++) {
+      var c = shuffle([0, 1, 2, 3, 4, 5].slice(0, N));
+      if (nothingInPlace(c)) { p = c; break; }
+    }
+    if (!p) p = [2, 3, 4, 5, 1, 0];
+    var first = p.indexOf(0); // the first letter of the name comes last
+    var o = [];
+    for (var s = 0; s < N; s++) if (s !== first) o.push(s);
+    shuffle(o).push(first);
+    return { perm: p, order: o };
+  }
+
+  function destText(n) {
     var chars = '??????'.split('');
-    for (var i = 0; i < Math.min(solved, REVEAL.length); i++) chars[REVEAL[i]] = DEST.charAt(REVEAL[i]);
+    for (var i = 0; i < Math.min(n, N - 1); i++) chars[order[i]] = DEST.charAt(perm[order[i]]);
     return chars.join('');
   }
 
+  function scrambled() {
+    return perm.map(function (i) { return DEST.charAt(i); }).join('');
+  }
+
+  // Each tile lifts out of the board, slides to its own slot and drops in.
+  function assemble() {
+    var cells = cellsOf(destF).slice();
+    if (REDUCED || typeof cells[0].el.animate !== 'function') {
+      return show(destF, DEST, { min: 0, max: 1, stagger: 40, force: true });
+    }
+    var pitch = cells[1].el.getBoundingClientRect().left - cells[0].el.getBoundingClientRect().left;
+    var h = cells[0].el.offsetHeight;
+    var anims = cells.map(function (c, s) {
+      var dx = (perm[s] - s) * pitch;
+      var lift = (dx > 0 ? -1 : 1) * 0.7 * h;
+      c.el.classList.add('is-flying');
+      return c.el.animate([
+        { transform: 'translate(0, 0)' },
+        { transform: 'translate(0, ' + lift + 'px) scale(1.08)', offset: 0.24 },
+        { transform: 'translate(' + dx + 'px, ' + lift + 'px) scale(1.08)', offset: 0.76 },
+        { transform: 'translate(' + dx + 'px, 0)' }
+      ], { duration: 1400, delay: s * 80, easing: 'cubic-bezier(0.65, 0, 0.35, 1)', fill: 'forwards' });
+    });
+    return Promise.all(anims.map(function (a) { return a.finished; })).then(function () {
+      var next = [];
+      cells.forEach(function (c, s) { next[perm[s]] = c; });
+      next.forEach(function (c) { destF.appendChild(c.el); });
+      destF._cells = next;
+      destF._text = DEST;
+      anims.forEach(function (a) { a.cancel(); });
+      cells.forEach(function (c) { c.el.classList.remove('is-flying'); });
+    });
+  }
+
+  /* ------------------------------------------------------------------
+     The airport: six steps, each one uncovers one more letter.
+     ------------------------------------------------------------------ */
   function norm(s) {
     return (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z]/g, '');
   }
@@ -234,7 +319,7 @@
       type: 'choice',
       options: [
         { text: 'Občiansky preukaz', say: 'Ten by tam, kam letíme, nestačil.' },
-        { text: 'Cestovný pas', ok: true, say: 'Áno, pas. S občianskym by si tam neprešiel. Na tabuli sa rozsvietil odlet aj prvé písmeno cieľa.' },
+        { text: 'Cestovný pas', ok: true, say: 'Áno, pas. S občianskym by si tam neprešiel. Na tabuli sa objavilo prvé písmeno cieľa.' },
         { text: 'Vodičský preukaz', say: 'Šoférovať tam nebudeš. Aj tak sa tam jazdí vľavo.' },
         { text: 'Kartičku poistenca', say: 'Hodí sa, ale bez toho dôležitejšieho ťa ďalej nepustia.' }
       ]
@@ -288,32 +373,102 @@
     {
       status: 'NA PALUBU',
       q: 'Tak kam letíme?',
-      sub: 'Tabuľa ti už skoro všetko prezradila. Napíš cieľ.',
+      sub: 'Tabuľa ti už skoro všetko prezradila, len písmená sú pomiešané a jedno chýba. Napíš cieľ.',
       type: 'text', placeholder: 'Cieľ cesty',
-      hint: 'Chýba len prvé písmeno. Je to hlavné mesto.',
+      hint: 'Chýba prvé písmeno. Je to hlavné mesto.',
       check: function (n) {
         return SECRET.ok.some(function (a) { return n.indexOf(a) > -1; }) || n === 'lon';
       },
-      wrong: function () { return 'To nie je ono. Pozri sa ešte raz na tabuľu.'; },
+      wrong: function () { return 'To nie je ono. Skús tie písmená poskladať inak.'; },
       right: SECRET.right,
       giveup: SECRET.giveup
     }
   ];
 
+  /* ------------------------------------------------------------------
+     The last check before boarding: questions about Veronika.
+     ------------------------------------------------------------------ */
+  var QUIZ = [
+    {
+      status: 'O VERONIKE', next: 'Ďalšia otázka',
+      q: 'Kedy sa narodila Veronika Lenková?',
+      sub: 'Bezpečnostná kontrola spolucestujúcej. Odpovedáš za ňu.',
+      type: 'choice',
+      options: [
+        { text: '9. 9. 1999', say: 'O rok vedľa. Toto nech radšej nepočuje.' },
+        { text: '9. 9. 2000', ok: true, say: 'Áno, 9. 9. 2000. Toto si si zapamätal.' },
+        { text: '19. 9. 2000', say: 'O desať dní vedľa. Skús to ešte raz.' },
+        { text: '9. 6. 2000', say: 'Deň sedí, mesiac nie.' }
+      ]
+    },
+    {
+      status: 'O VERONIKE', next: 'Ďalšia otázka',
+      q: 'Aké má znamenie?',
+      sub: 'Podľa dátumu, ktorý už poznáš.',
+      type: 'choice',
+      options: [
+        { text: 'Lev', say: 'Lev končí v auguste.' },
+        { text: 'Váhy', say: 'Váhy začínajú až koncom septembra.' },
+        { text: 'Panna', ok: true, say: 'Panna, presne tak.' },
+        { text: 'Škorpión', say: 'Škorpión je až v októbri.' }
+      ]
+    },
+    {
+      status: 'O VERONIKE', next: 'Posledná otázka',
+      q: 'Kam by s tebou Veronika rada išla?',
+      sub: 'Jedno z týchto miest je správne.',
+      type: 'choice',
+      options: [
+        { text: 'Do kina', say: 'Do kina chodíte bežne. Hľadá sa niečo väčšie.' },
+        { text: 'Do cirkusu', say: 'Cirkus nie. Skús niečo so spevom.' },
+        { text: 'Na kabaret', say: 'Blízko, ale nie. Viac spevu, menej kabaretu.' },
+        { text: 'Na muzikál', ok: true, say: 'Áno, na muzikál!' }
+      ]
+    },
+    {
+      status: 'NÁSTUP?', next: 'Vybrať termín letu',
+      q: 'Pôjdeš tam s ňou?',
+      sub: 'Na muzikál. Dobre si to rozmysli, od tejto odpovede závisí nástup.',
+      type: 'yesno',
+      right: 'Správna odpoveď. Na muzikál pôjdete spolu a nástup je voľný.',
+      refuse: [
+        'Nesprávna odpoveď. S takouto ťa na palubu nepustím.',
+        'Stále nie. Skús to znova, tentoraz správne.',
+        'Brána zostáva zatvorená. Tlačidlo Nie nikam nevedie.',
+        'Naozaj nikam. Áno je hneď vedľa a stále rastie.'
+      ]
+    }
+  ];
+
   var solved = 0;
+  var quizSolved = 0;
+  var flow = 'task';
   var current = -1;
   var tries = 0;
 
+  function listOf(kind) { return kind === 'quiz' ? QUIZ : STEPS; }
+  function doneOf(kind) { return kind === 'quiz' ? quizSolved : solved; }
+  function stage() { return root.getAttribute('data-stage'); }
+  function setStage(s) { root.setAttribute('data-stage', s); }
+  function checking() { var s = stage(); return s === 'landed' || s === 'quiz' || s === 'reveal'; }
+
   function routeText() {
+    var lit = solved >= STEPS.length;
     var d = destText(solved).split('').map(function (c) { return c === '?' ? 'neznáme písmeno' : c; }).join(', ');
-    routeSr.textContent = 'Odlet: ' + (solved >= 1 ? 'Brno' : 'zatiaľ neznámy') + '. Cieľ: ' +
-      (solved >= STEPS.length ? SECRET.nom : d) + '. Splnené úlohy: ' + solved + ' zo ' + STEPS.length + '.';
+    routeSr.textContent = 'Odlet: Brno. Cieľ: ' + (lit ? SECRET.nom : 'písmená v pomiešanom poradí: ' + d) + '. ' +
+      (checking() ? 'Kontrola: ' + quizSolved + ' zo ' + QUIZ.length : 'Splnené úlohy: ' + solved + ' zo ' + STEPS.length) + '.';
   }
 
   function setProgress() {
-    progress.forEach(function (li, i) {
-      li.classList.toggle('is-done', i < solved);
-      li.classList.toggle('is-now', i === solved && root.getAttribute('data-stage') === 'task');
+    var quiz = checking();
+    var n = quiz ? QUIZ.length : STEPS.length;
+    var done = quiz ? quizSolved : solved;
+    dotsLabel.textContent = quiz ? 'Kontrola' : 'Úlohy';
+    while (dotsList.children.length > n) dotsList.removeChild(dotsList.lastChild);
+    while (dotsList.children.length < n) dotsList.appendChild(document.createElement('li'));
+    Array.prototype.forEach.call(dotsList.children, function (li, i) {
+      li.classList.toggle('is-done', i < done);
+      li.classList.toggle('is-now', i === done && (stage() === 'task' || stage() === 'quiz'));
     });
     routeText();
   }
@@ -323,10 +478,14 @@
     feedback.className = 'feedback' + (kind ? ' is-' + kind : '');
   }
 
-  function flashWrong(i) {
-    show(stateF, 'SKÚS ZNOVA', { stagger: 25, min: 1, max: 2 }).then(function () {
-      setTimeout(function () {
-        if (current === i && solved <= i) show(stateF, STEPS[i].status, { stagger: 25, min: 1, max: 2 });
+  var flashTimer = 0, flashToken = 0;
+  function flashWrong(kind, i, word) {
+    var token = ++flashToken;
+    clearTimeout(flashTimer);
+    show(stateF, word || 'SKÚS ZNOVA', { stagger: 25, min: 1, max: 2 }).then(function () {
+      if (token !== flashToken) return;
+      flashTimer = setTimeout(function () {
+        if (token === flashToken && flow === kind && current === i && doneOf(kind) <= i) show(stateF, listOf(kind)[i].status, { stagger: 25, min: 1, max: 2 });
       }, 900);
     });
   }
@@ -345,11 +504,12 @@
     return n;
   }
 
-  function renderTask(i) {
-    var s = STEPS[i];
+  function renderStep(kind, i) {
+    var s = listOf(kind)[i];
+    flow = kind;
     current = i;
     tries = 0;
-    root.setAttribute('data-stage', 'task');
+    setStage(kind === 'quiz' ? 'quiz' : 'task');
     task.classList.remove('is-solved', 'has-hint');
     qEl.textContent = s.q;
     subEl.textContent = s.sub;
@@ -364,25 +524,57 @@
       s.options.forEach(function (o) {
         var b = el('button', 'answer');
         b.type = 'button';
-        if (o.code) b.appendChild(el('span', 'code', o.code));
         b.appendChild(el('span', null, o.text));
         b.addEventListener('click', function () {
-          if (solved > i) return;
+          if (doneOf(kind) > i) return;
           if (o.ok) {
             b.classList.add('is-right');
             list.classList.add('is-done');
             list.querySelectorAll('button').forEach(function (x) { x.disabled = true; });
-            solve(i, o.say);
+            solve(kind, i, o.say);
           } else {
             b.classList.add('is-wrong');
             b.disabled = true;
             say(o.say, 'wrong');
-            flashWrong(i);
+            flashWrong(kind, i);
           }
         });
         list.appendChild(b);
       });
       area.appendChild(list);
+    }
+
+    if (s.type === 'yesno') {
+      var row = el('div', 'answers yesno');
+      var yes = el('button', 'answer yes', 'Áno');
+      var no = el('button', 'answer no', 'Nie');
+      yes.type = no.type = 'button';
+      var nos = 0;
+      yes.addEventListener('click', function () {
+        if (doneOf(kind) > i) return;
+        yes.classList.add('is-right');
+        row.classList.add('is-done');
+        yes.disabled = no.disabled = true;
+        solve(kind, i, s.right);
+      });
+      no.addEventListener('click', function () {
+        if (doneOf(kind) > i) return;
+        nos++;
+        row.style.setProperty('--yes', String(Math.min(1 + nos * 0.7, 5)));
+        row.style.setProperty('--no-size', Math.max(0.95, 1.5 - nos * 0.12) + 'rem');
+        var msgs = s.refuse;
+        say(msgs[nos <= msgs.length ? nos - 1 : msgs.length - 2 + (nos - msgs.length) % 2], 'wrong');
+        flashWrong(kind, i, 'ZAMIETNUTÉ');
+        if (!REDUCED && no.animate) {
+          no.animate([
+            { transform: 'translateX(0)' }, { transform: 'translateX(-7px)' }, { transform: 'translateX(6px)' },
+            { transform: 'translateX(-4px)' }, { transform: 'translateX(0)' }
+          ], { duration: 380, easing: 'ease-out' });
+        }
+      });
+      row.appendChild(yes);
+      row.appendChild(no);
+      area.appendChild(row);
     }
 
     if (s.type === 'text') {
@@ -401,18 +593,18 @@
       f.appendChild(go);
       f.addEventListener('submit', function (e) {
         e.preventDefault();
-        if (solved > i) return;
+        if (doneOf(kind) > i) return;
         var n = norm(input.value);
         if (!n) { say('Najprv niečo napíš.', 'wrong'); input.focus(); return; }
         if (s.check(n)) {
           input.disabled = go.disabled = true;
-          solve(i, s.right);
+          solve(kind, i, s.right);
           return;
         }
         tries++;
         if (tries >= 3) {
           input.disabled = go.disabled = true;
-          solve(i, s.giveup);
+          solve(kind, i, s.giveup);
           return;
         }
         if (tries >= 2 && s.hint) {
@@ -421,7 +613,7 @@
         } else {
           say(s.wrong(n), 'wrong');
         }
-        flashWrong(i);
+        flashWrong(kind, i);
         input.select();
       });
       area.appendChild(f);
@@ -451,23 +643,23 @@
       box.appendChild(set);
       area.appendChild(box);
       build(face);
-      function setHour(h) {
+      var setHour = function (h) {
         hour = (h + 24) % 24;
         show(face, pad2(hour) + ':00', { stagger: 30, min: 1, max: 2 });
         live.textContent = 'Hodinky ukazujú ' + hour + ':00.';
-      }
+      };
       minus.addEventListener('click', function () { setHour(hour - 1); });
       plus.addEventListener('click', function () { setHour(hour + 1); });
       set.addEventListener('click', function () {
-        if (solved > i) return;
+        if (doneOf(kind) > i) return;
         if (hour === s.target) {
           minus.disabled = plus.disabled = set.disabled = true;
-          solve(i, s.right);
+          solve(kind, i, s.right);
         } else {
           say(hour === s.start + 1 ? 'Opačne. Greenwichský čas je za nami, nie pred nami.'
             : hour === s.start ? 'Hodinky ukazujú stále náš čas. Posuň ich.'
             : 'Ešte nie. Cieľ je od nás len o hodinu.', 'wrong');
-          flashWrong(i);
+          flashWrong(kind, i);
         }
       });
     }
@@ -475,76 +667,127 @@
 
   function pad2(h) { return ('0' + h).slice(-2); }
 
-  function showHint() {
-    var s = STEPS[current];
-    if (!s.hint) return;
+  hintBtn.addEventListener('click', function () {
+    var s = listOf(flow)[current];
+    if (!s || !s.hint) return;
     say('Nápoveda: ' + s.hint);
     hintBtn.hidden = true;
-  }
+  });
 
-  hintBtn.addEventListener('click', showHint);
-
-  function solve(i, msg) {
-    solved = i + 1;
+  function solve(kind, i, msg) {
+    flashToken++;
+    clearTimeout(flashTimer);
+    if (kind === 'quiz') quizSolved = i + 1; else solved = i + 1;
     save();
     task.classList.add('is-solved');
     hintBtn.hidden = false;
     say(msg, 'right');
     setProgress();
-    show(stateF, 'SPRÁVNE', { stagger: 35, min: 1, max: 3 });
-    if (i === 0) show(fromF, 'BRQ', { stagger: 70, min: 3, max: 6 });
-    if (solved >= STEPS.length) {
-      setTimeout(function () { finale(true); }, 1100);
-      return;
+    var lastQuiz = kind === 'quiz' && quizSolved >= QUIZ.length;
+    show(stateF, lastQuiz ? 'NÁSTUP' : 'SPRÁVNE', { stagger: 35, min: 1, max: 3 });
+    if (kind === 'task') {
+      if (solved >= STEPS.length) {
+        setTimeout(function () { finale(true); }, 1100);
+        return;
+      }
+      show(destF, destText(solved), { base: 250, stagger: 60, min: 4, max: 8 });
     }
-    show(destF, destText(solved), { base: 250, stagger: 60, min: 4, max: 8 });
     setTimeout(function () { scrollIntoViewIfNeeded(nextBtn); }, 350);
   }
 
-  nextBtn.addEventListener('click', function () {
-    renderTask(solved);
+  function toTop() {
     var top = document.querySelector('.route').getBoundingClientRect().top;
     if (top < 0) window.scrollTo({ top: window.scrollY + top - 12, behavior: REDUCED ? 'auto' : 'smooth' });
+  }
+
+  function focusQ() {
     try { qEl.focus({ preventScroll: true }); } catch (e) { qEl.focus(); }
+  }
+
+  nextBtn.addEventListener('click', function () {
+    if (flow === 'quiz') {
+      if (quizSolved >= QUIZ.length) { pickStage(true); return; }
+      renderStep('quiz', quizSolved);
+    } else {
+      renderStep('task', solved);
+    }
+    toTop();
+    focusQ();
   });
 
   startBtn.addEventListener('click', function () {
     stopSpin(destF);
     show(destF, destText(solved), { stagger: 40, min: 1, max: 3 });
-    renderTask(solved);
-    try { qEl.focus({ preventScroll: true }); } catch (e) { qEl.focus(); }
+    renderStep('task', solved);
+    focusQ();
+    scrollIntoViewIfNeeded(task, 'nearest');
+  });
+
+  toQuiz.addEventListener('click', function () {
+    renderStep('quiz', quizSolved);
+    toTop();
+    focusQ();
     scrollIntoViewIfNeeded(task, 'nearest');
   });
 
   /* ------------------------------------------------------------------
-     Finale: the board lands on the destination, then the date choice.
+     Finale: the letters find their places, then the last check.
      ------------------------------------------------------------------ */
-  function finale(animate) {
-    solved = STEPS.length;
-    root.setAttribute('data-stage', 'reveal');
-    setProgress();
+  function revealTitle() {
     document.title = 'Odlety · Brno – ' + SECRET.nom;
     title.textContent = SECRET.title;
-    finaleLead.innerHTML = SECRET.lead;
+    title.classList.remove('is-revealing');
+    void title.offsetWidth;
+    title.classList.add('is-revealing');
+  }
+
+  function finale(animate) {
+    solved = STEPS.length;
+    save();
+    stopSpin(destF);
+    setStage('landed');
+    setProgress();
+    landedLead.innerHTML = SECRET.landed;
     show(fromF, 'BRQ', { min: 0, max: 1 });
-    show(stateF, 'NÁSTUP', { base: animate ? 600 : 0, stagger: 45, min: 2, max: 4 });
-    if (animate) {
-      title.classList.remove('is-revealing');
-      void title.offsetWidth;
-      title.classList.add('is-revealing');
-      window.scrollTo({ top: 0, behavior: REDUCED ? 'auto' : 'smooth' });
-      show(destF, DEST, { base: 300, stagger: 110, min: 8, max: 12, force: true }).then(function () {
-        destF.classList.add('is-lit');
-      });
-      dateFlaps.forEach(function (node, row) {
-        show(node, dateTexts[row], { base: 1800 + row * 150, stagger: 28, min: 3, max: 6 });
-      });
-    } else {
-      show(destF, DEST, { min: 0, max: 0 });
+    if (!animate) {
+      document.title = 'Odlety · Brno – ' + SECRET.nom;
+      title.textContent = SECRET.title;
+      show(destF, DEST, { min: 0, max: 0, force: true });
       destF.classList.add('is-lit');
-      dateFlaps.forEach(function (node, row) {
-        show(node, dateTexts[row], { base: 300 + row * 120, stagger: 28, min: 2, max: 4 });
+      show(stateF, 'KONTROLA', { stagger: 35, min: 1, max: 3 });
+      return;
+    }
+    landedSec.classList.remove('is-in');
+    landedSec.classList.add('is-waiting');
+    window.scrollTo({ top: 0, behavior: REDUCED ? 'auto' : 'smooth' });
+    show(stateF, 'SKLADÁM', { stagger: 35, min: 2, max: 4 });
+    show(destF, scrambled(), { base: 200, stagger: 40, min: 4, max: 6 })
+      .then(function () { return wait(700); })
+      .then(assemble)
+      .then(function () {
+        destF.classList.add('is-lit');
+        revealTitle();
+        show(stateF, 'KONTROLA', { base: 300, stagger: 45, min: 2, max: 4 });
+        return wait(500);
+      })
+      .then(function () {
+        landedSec.classList.remove('is-waiting');
+        landedSec.classList.add('is-in');
       });
+  }
+
+  function pickStage(animate) {
+    quizSolved = QUIZ.length;
+    setStage('reveal');
+    setProgress();
+    finaleLead.innerHTML = SECRET.lead;
+    show(stateF, 'NÁSTUP', { base: animate ? 200 : 0, stagger: 45, min: 2, max: 4 });
+    dateFlaps.forEach(function (node, row) {
+      show(node, dateTexts[row], { base: (animate ? 500 : 300) + row * 150, stagger: 28, min: 3, max: 6 });
+    });
+    if (animate) {
+      var lead = finaleLead.getBoundingClientRect().top;
+      window.scrollTo({ top: Math.max(0, window.scrollY + lead - 140), behavior: REDUCED ? 'auto' : 'smooth' });
     }
   }
 
@@ -613,8 +856,8 @@
     var r = radios[idx];
     var odkaz = (note.value || '').trim();
     var subject = (TEST ? '[TEST] ' : '') + SECRET.nom + ': rezervácia termínu ' + r.getAttribute('data-short');
-    var body = 'Ahoj,\n\nprešiel som letiskom a vyberám si let do ' + SECRET.gen + ' v termíne:\n' +
-      r.getAttribute('data-label') + '\n' + (odkaz ? '\n' + odkaz + '\n' : '') + '\nJiří';
+    var body = 'Ahoj,\n\ndoletel som na letisko, prešiel kontrolou a vyberám si let do ' + SECRET.gen + ' v termíne:\n' +
+      r.getAttribute('data-label') + '\n' + (odkaz ? '\n' + odkaz + '\n' : '') + '\nJiří\n\nP. S. Na muzikál s tebou pôjdem.';
     return { subject: subject, body: body };
   }
 
@@ -711,12 +954,100 @@
   });
 
   /* ------------------------------------------------------------------
+     The flight to the airport comes first.
+     ------------------------------------------------------------------ */
+  var gameEl = $('#game');
+
+  function startGame() {
+    setStage('game');
+    if (FINE) {
+      $('.g-tip').textContent = 'Drž medzerník alebo myš';
+      $('.g-how').innerHTML = '<strong>Drž medzerník</strong> alebo tlačidlo myši a stúpaš. <strong>Pusti</strong> a klesáš. Vyhni sa mrakom, domom aj vtákom.';
+    }
+    var dbg = TEST ? (window.__flight = {}) : null;
+    var info = window.Flight.mount({
+      root: gameEl,
+      canvas: $('#game-canvas'),
+      toast: $('#g-toast'),
+      sheet: $('.g-win'),
+      head: 'jirka.webp',
+      arm: 'arm.webp',
+      cp: store.cp | 0,
+      easy: !!store.easy,
+      crashes: store.crashes | 0,
+      auto: AUTOTEST,
+      autoCrash: AUTOTEST,
+      autoLag: TEST ? parseFloat((Q.match(/[?&]lag=([\d.]+)/) || [])[1]) || 0 : 0,
+      timeScale: TS,
+      debug: dbg,
+      onSave: function (st) { save({ cp: st.cp, easy: st.easy, crashes: st.crashes }); },
+      onCrash: crashSheet,
+      onWin: winSheet
+    });
+    if (info.cp > 0) {
+      var r = $('#g-resume');
+      r.hidden = false;
+      r.textContent = 'Pokračuješ od kontrolného bodu ' + info.cp + ' z ' + info.checkpoints + '.';
+      $('#g-go').textContent = 'Pokračovať v lete';
+    }
+  }
+
+  function crashSheet() {
+    var st = window.Flight.state();
+    $('#g-crash-h').textContent = window.Flight.head();
+    $('#g-crash-why').textContent = window.Flight.why() + ' ' +
+      (st.cp ? 'Pokračuješ od kontrolného bodu ' + st.cp + '.' : 'Letíš znova od začiatku.');
+    $('#g-easy').hidden = st.easy || st.crashes < 5;
+    $('#g-auto').hidden = st.crashes < 10;
+  }
+
+  function winSheet(byAuto) {
+    if (byAuto) $('#g-win-text').textContent = 'Autopilot ťa doniesol až na letisko. Teraz ťa čaká odbavenie a na jeho konci zistíš, kam spolu letíme.';
+    setTimeout(function () {
+      try { $('#g-done').focus({ preventScroll: true }); } catch (e) {}
+    }, 500);
+  }
+
+  $('#g-go').addEventListener('click', function () { window.Flight.begin(); });
+  $('#g-retry').addEventListener('click', function () { window.Flight.retry(); });
+  $('#g-easy').addEventListener('click', function () { window.Flight.setEasy(true); window.Flight.retry(); });
+  $('#g-auto').addEventListener('click', function () { window.Flight.setAuto(true); window.Flight.retry(); });
+  $('#g-done').addEventListener('click', function () {
+    save({ flown: true });
+    window.Flight.unmount();
+    enterAirport(true);
+  });
+
+  function enterAirport(fresh) {
+    setStage('intro');
+    window.scrollTo(0, 0);
+    setProgress();
+    show(fromF, 'BRQ', { base: fresh ? 300 : 200, stagger: 70, min: 3, max: 6 });
+    if (solved > 0) {
+      show(destF, destText(solved), { base: 300, stagger: 50, min: 3, max: 6 });
+      show(stateF, STEPS[solved].status, { base: 400, stagger: 35 });
+      startBtn.textContent = 'Pokračovať na letisku';
+    } else {
+      show(stateF, 'PRÍLET', { base: 400, stagger: 35 });
+      spin(destF);
+    }
+    if (fresh) {
+      title.classList.remove('is-revealing');
+      void title.offsetWidth;
+      title.classList.add('is-revealing');
+    }
+  }
+
+  /* ------------------------------------------------------------------
      Persistence: progress survives closing the page.
      ------------------------------------------------------------------ */
   var store = {};
   function save(extra) {
     if (extra) for (var k in extra) store[k] = extra[k];
     store.solved = solved;
+    store.quiz = quizSolved;
+    store.perm = perm;
+    store.order = order;
     if (TEST) return;
     try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {}
   }
@@ -729,39 +1060,49 @@
      ------------------------------------------------------------------ */
   mailTo.textContent = TO;
   if (TEST) root.setAttribute('data-test', '');
-  if (RESET) { try { localStorage.removeItem(STORE_KEY); } catch (e) {} }
+  if (RESET) {
+    try { localStorage.removeItem(STORE_KEY); localStorage.removeItem('odlet-v1'); } catch (e) {}
+  }
   store = TEST || RESET ? {} : load();
-  solved = Math.max(0, Math.min(STEPS.length, store.solved | 0));
+  if (NOGAME) store.flown = true;
 
-  if (solved >= STEPS.length) {
-    finale(false);
-    var savedIdx = -1;
-    radios.forEach(function (r, i) { if (r.value === store.date) savedIdx = i; });
-    if (savedIdx > -1) {
-      radios[savedIdx].checked = true;
-      lastPicked = savedIdx;
-      markOn(savedIdx);
-      root.setAttribute('data-picked', store.date);
-      note.value = store.odkaz || '';
-      showChosen(savedIdx);
-      mailAgain.href = mailto(savedIdx);
-      setHint(radios[savedIdx].getAttribute('data-short'));
-      if (store.done) {
-        show(statusFlaps[savedIdx], 'ODBAVENÉ', { base: 500, stagger: 40, min: 2, max: 4 });
-        lockRadios(true);
-        setState('done');
-      }
-    }
+  if (isPerm(store.perm) && nothingInPlace(store.perm) && isPerm(store.order) && store.order[N - 1] === store.perm.indexOf(0)) {
+    perm = store.perm; order = store.order;
   } else {
-    setProgress();
-    if (solved > 0) {
-      show(fromF, 'BRQ', { base: 200, min: 2, max: 4 });
-      show(destF, destText(solved), { base: 300, stagger: 50, min: 3, max: 6 });
-      show(stateF, STEPS[solved].status, { base: 400, stagger: 35 });
-      startBtn.textContent = 'Pokračovať na letisku';
-    } else {
-      // Nobody knows the destination yet: the board keeps searching.
-      spin(destF);
+    var sc = makeScramble();
+    perm = sc.perm; order = sc.order;
+  }
+  solved = Math.max(0, Math.min(STEPS.length, store.solved | 0));
+  quizSolved = Math.max(0, Math.min(QUIZ.length, store.quiz | 0));
+  save();
+
+  if (!store.flown) {
+    startGame();
+  } else if (solved < STEPS.length) {
+    enterAirport(false);
+  } else {
+    finale(false);
+    if (quizSolved > 0 && quizSolved < QUIZ.length) {
+      renderStep('quiz', quizSolved);
+    } else if (quizSolved >= QUIZ.length) {
+      pickStage(false);
+      var savedIdx = -1;
+      radios.forEach(function (r, i) { if (r.value === store.date) savedIdx = i; });
+      if (savedIdx > -1) {
+        radios[savedIdx].checked = true;
+        lastPicked = savedIdx;
+        markOn(savedIdx);
+        root.setAttribute('data-picked', store.date);
+        note.value = store.odkaz || '';
+        showChosen(savedIdx);
+        mailAgain.href = mailto(savedIdx);
+        setHint(radios[savedIdx].getAttribute('data-short'));
+        if (store.done) {
+          show(statusFlaps[savedIdx], 'ODBAVENÉ', { base: 500, stagger: 40, min: 2, max: 4 });
+          lockRadios(true);
+          setState('done');
+        }
+      }
     }
   }
 })();

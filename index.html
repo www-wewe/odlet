@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="sk" data-stage="intro" data-state="choose" data-picked="none">
+<html lang="sk" data-stage="game" data-state="choose" data-picked="none">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -16,10 +16,46 @@
 <meta property="og:image:height" content="640">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="fonts/barlow-condensed-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="jirka.webp" as="image">
+<link rel="preload" href="arm.webp" as="image">
 <link rel="stylesheet" href="styles.css">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 </head>
 <body>
+<section class="game" id="game" data-mode="intro" aria-label="Let na letisko">
+  <canvas class="game-canvas" id="game-canvas" aria-hidden="true"></canvas>
+  <p class="g-toast" id="g-toast" role="status"></p>
+  <p class="g-tip" aria-hidden="true">Drž prst na obrazovke</p>
+
+  <div class="g-start">
+    <div class="g-top">
+      <h1>Jiří, niekam spolu letíme.</h1>
+      <p class="g-lead">Najprv sa ale musíš dostať na letisko v&nbsp;Brne. Lietadlo nemáš. Máš ruky.</p>
+    </div>
+    <div class="g-bottom">
+      <p class="g-how"><strong>Drž prst</strong> na obrazovke a stúpaš. <strong>Pusti</strong> a klesáš. Vyhni sa mrakom, domom aj vtákom.</p>
+      <p class="g-resume" id="g-resume" hidden></p>
+      <button class="confirm" id="g-go" type="button">Vzlietnuť</button>
+    </div>
+  </div>
+
+  <div class="g-sheet g-crash" role="dialog" aria-labelledby="g-crash-h">
+    <h2 id="g-crash-h">Bum.</h2>
+    <p id="g-crash-why"></p>
+    <div class="g-actions">
+      <button class="confirm" id="g-retry" type="button">Skúsiť znova</button>
+      <button class="outline" id="g-easy" type="button" hidden>Ľahší režim</button>
+    </div>
+    <button class="textbtn" id="g-auto" type="button" hidden>Zapnúť autopilota</button>
+  </div>
+
+  <div class="g-sheet g-win" role="dialog" aria-labelledby="g-win-h">
+    <h2 id="g-win-h">Pristál si v&nbsp;Brne.</h2>
+    <p id="g-win-text">Na letisko si doletel na vlastných rukách. Teraz ťa čaká odbavenie a na jeho konci zistíš, kam spolu letíme.</p>
+    <button class="confirm" id="g-done" type="button">Na odbavenie</button>
+  </div>
+</section>
+
 <div class="page">
 
   <header class="plate">
@@ -30,8 +66,8 @@
   <p class="testbar">Testovací režim: postup sa v telefóne neukladá a predmet e-mailu začína [TEST].</p>
 
   <section class="intro">
-    <h1 id="title">Jiří, niekam spolu letíme.</h1>
-    <p class="lead">Kam? To ti zatiaľ nepoviem. Na tabuli chýba cieľ. Prejdi letiskom, zvládni šesť úloh a cieľ sa ti odkryje písmeno po písmene.</p>
+    <h1 id="title">Vitaj na letisku.</h1>
+    <p class="lead">Kam letíme ďalej, ti zatiaľ nepoviem. Na tabuli chýba cieľ. Zvládni šesť úloh a cieľ sa ti odkryje písmeno po písmene, len v&nbsp;pomiešanom poradí.</p>
   </section>
 
   <section class="route" aria-label="Odletová tabuľa">
@@ -48,7 +84,7 @@
         <span class="flaps state-flaps" aria-hidden="true">PRÍPRAVA</span>
       </div>
       <div>
-        <span class="label">Úlohy</span>
+        <span class="label" id="dots-label">Úlohy</span>
         <ol class="progress" aria-hidden="true"><li></li><li></li><li></li><li></li><li></li><li></li></ol>
       </div>
     </div>
@@ -66,6 +102,11 @@
     <button class="textbtn hintbtn" id="hint-btn" type="button">Nápoveda</button>
     <p class="feedback" id="feedback" aria-live="polite"></p>
     <button class="confirm next" id="next" type="button"></button>
+  </section>
+
+  <section class="landed" id="landed">
+    <p class="lead" id="landed-lead"></p>
+    <button class="confirm" id="to-quiz" type="button">Na poslednú kontrolu</button>
   </section>
 
   <section class="finale" id="finale">
@@ -150,6 +191,7 @@
 
   <footer class="foot">Veselé Vianoce.</footer>
 </div>
+<script src="game.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
