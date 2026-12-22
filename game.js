@@ -491,7 +491,7 @@
   }
 
   function drawMoon() {
-    var mx = cw * 0.8, my = (ch - groundU * k) * 0.15, r = Math.min(cw, ch) * 0.04 + 9;
+    var mx = cw * 0.82, my = (ch - groundU * k) * 0.36, r = Math.min(cw, ch) * 0.04 + 9;
     var g = ctx.createRadialGradient(mx, my, r * 0.6, mx, my, r * 4.5);
     g.addColorStop(0, 'rgba(233,230,223,0.16)');
     g.addColorStop(1, 'rgba(233,230,223,0)');

@@ -10,7 +10,7 @@
     for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
     return new TextDecoder().decode(u);
   }
-  var SECRET = JSON.parse(dec('eyJkZXN0IjogIkxPTkTDnU4iLCAibm9tIjogIkxvbmTDvW4iLCAiZ2VuIjogIkxvbmTDvW5hIiwgInRpdGxlIjogIkppxZnDrSwgbGV0w61tZSBkbyBMb25kw71uYS4iLCAibGFuZGVkIjogIsOBbm8sIDxzdHJvbmc+ZG8gTG9uZMO9bmE8L3N0cm9uZz4sIHNwb2x1IGEgdiB6aW1lIDIwMjcuIExldGVua3kgc8O6IHR2b2ogdmlhbm/EjW7DvSBkYXLEjWVrLiBLw71tIHNpIHZ5YmVyaWXFoSB0ZXJtw61uLCDEjWFrw6EgxaVhIGXFoXRlIHBvc2xlZG7DoSBrb250cm9sYTogcMOhciBvdMOhem9rIG8gdHZvamVqIHNwb2x1Y2VzdHVqw7pjZWouIiwgImxlYWQiOiAiS29udHJvbG91IHNpIHByZcWhaWVsLiBMZXRlbmt5IGRvIDxzdHJvbmc+TG9uZMO9bmE8L3N0cm9uZz4gc8O6IHR2b2ogdmlhbm/EjW7DvSBkYXLEjWVrIGEgdGVybcOtbiB2eWJlcsOhxaEgdHk6IHp2b8S+IGplZGVuIHogbGV0b3YgYSBwb8WhbGkgbWkgcmV6ZXJ2w6FjaXUuIiwgIm9rIjogWyJsb25keW4iLCAibG9uZG9uIl0sICJnaXZldXAiOiAiRG8gTG9uZMO9bmEhIE5ldmFkw60sIGFqIHRhayBzaSB0byB6dmzDoWRvbC4iLCAicmlnaHQiOiAiw4FubywgZG8gTG9uZMO9bmEhIn0='));
+  var SECRET = JSON.parse(dec('eyJkZXN0IjogIkxPTkTDnU4iLCAibm9tIjogIkxvbmTDvW4iLCAiZ2VuIjogIkxvbmTDvW5hIiwgInRpdGxlIjogIkppxZnDrSwgbGV0w63FoSBzwqBWZXJ1bmtvdSBkbyBMb25kw71uYS4iLCAibGFuZGVkIjogIsOBbm8sIDxzdHJvbmc+ZG8gTG9uZMO9bmE8L3N0cm9uZz4sIHMmbmJzcDtWZXJ1bmtvdSBhIHYgemltZSAyMDI3LiBMZXRlbmt5IHRpIG5hZGVsaWwgSmXFvmnFoWtvLiBLw71tIHNpIHZ5YmVyaWXFoSB0ZXJtw61uLCDEjWFrw6EgxaVhIGXFoXRlIHBvc2xlZG7DoSBrb250cm9sYTogcMOhciBvdMOhem9rIG8gdHZvamVqIHNwb2x1Y2VzdHVqw7pjZWouIiwgImxlYWQiOiAiS29udHJvbG91IHNpIHByZcWhaWVsLiBMZXRlbmt5IGRvIDxzdHJvbmc+TG9uZMO9bmE8L3N0cm9uZz4gdGkgbmFkZWxpbCBKZcW+acWha28gYSB0ZXJtw61uIHZ5YmVyw6HFoSB0eTogenZvxL4gamVkZW4geiBsZXRvdiBhIHBvxaFsaSBKZcW+acWha292aSByZXplcnbDoWNpdS4iLCAib2siOiBbImxvbmR5biIsICJsb25kb24iXSwgImdpdmV1cCI6ICJEbyBMb25kw71uYSEgTmV2YWTDrSwgYWogdGFrIHNpIHRvIHp2bMOhZG9sLiIsICJyaWdodCI6ICLDgW5vLCBkbyBMb25kw71uYSEifQ=='));
   var TO = ['lenkova.veronika99', 'gmail.com'].join('@');
   var STORE_KEY = 'odlet-v2';
   var Q = location.search;
@@ -318,7 +318,7 @@
       sub: 'Pri odbavení to od teba budú chcieť vidieť.',
       type: 'choice',
       options: [
-        { text: 'Občiansky preukaz', say: 'Ten by tam, kam letíme, nestačil.' },
+        { text: 'Občiansky preukaz', say: 'Ten by tam, kam letíš, nestačil.' },
         { text: 'Cestovný pas', ok: true, say: 'Áno, pas. S občianskym by si tam neprešiel. Na tabuli sa objavilo prvé písmeno cieľa.' },
         { text: 'Vodičský preukaz', say: 'Šoférovať tam nebudeš. Aj tak sa tam jazdí vľavo.' },
         { text: 'Kartičku poistenca', say: 'Hodí sa, ale bez toho dôležitejšieho ťa ďalej nepustia.' }
@@ -339,10 +339,10 @@
     {
       status: 'PASY', next: 'Ďalej: duty free',
       q: 'Akou menou tam budeš platiť?',
-      sub: 'Pri pasovej kontrole ti prezradím jedno: cieľ nie je v Európskej únii ani v Schengene.',
+      sub: 'Pri pasovej kontrole ti Ježiško prezradí jedno: cieľ nie je v Európskej únii ani v Schengene.',
       type: 'choice',
       options: [
-        { text: 'Frankom', say: 'Švajčiarsko je v Schengene, tam by sme cez pasovú kontrolu nešli.' },
+        { text: 'Frankom', say: 'Švajčiarsko je v Schengene, tam by ste cez pasovú kontrolu nešli.' },
         { text: 'Zlotým', say: 'Poľsko je v únii aj v Schengene.' },
         { text: 'Librou', ok: true, say: 'Správne, librami. Cieľ sa pomaly ukazuje.' },
         { text: 'Forintom', say: 'Maďarsko je v únii aj v Schengene.' }
@@ -351,7 +351,7 @@
     {
       status: 'DUTY FREE', next: 'Ďalej: brána',
       q: 'Čo sa tam tradične pije o piatej poobede?',
-      sub: 'V duty free si kúpime niečo na cestu. Napíš odpoveď.',
+      sub: 'V duty free si s Verunkou kúpite niečo na cestu. Napíš odpoveď.',
       type: 'text', placeholder: 'Tvoja odpoveď',
       hint: 'Pije sa horúci, často s mliekom.',
       check: function (n) { return n.indexOf('caj') > -1 || n.indexOf('tea') > -1; },
@@ -372,14 +372,14 @@
     },
     {
       status: 'NA PALUBU',
-      q: 'Tak kam letíme?',
-      sub: 'Tabuľa ti už skoro všetko prezradila, len písmená sú pomiešané a jedno chýba. Napíš cieľ.',
+      q: 'Tak kam s Verunkou letíš?',
+      sub: 'Tabuľa ti už skoro všetko prezradila. Napíš cieľ.',
       type: 'text', placeholder: 'Cieľ cesty',
-      hint: 'Chýba prvé písmeno. Je to hlavné mesto.',
+      hint: 'Je to hlavné mesto a chýba mu prvé písmeno. Písmená na tabuli ale nemusia byť na svojom mieste.',
       check: function (n) {
         return SECRET.ok.some(function (a) { return n.indexOf(a) > -1; }) || n === 'lon';
       },
-      wrong: function () { return 'To nie je ono. Skús tie písmená poskladať inak.'; },
+      wrong: function () { return 'To nie je ono. Pozri sa na tabuľu ešte raz.'; },
       right: SECRET.right,
       giveup: SECRET.giveup
     }
@@ -414,8 +414,20 @@
       ]
     },
     {
+      status: 'O VERONIKE', next: 'Ďalšia otázka',
+      q: 'Kedy má Verunka meniny?',
+      sub: 'Meniny, nie narodeniny.',
+      type: 'choice',
+      options: [
+        { text: '7. 2.', say: 'To sú meniny českej Veroniky. Verunka je ale slovenská Veronika!' },
+        { text: '9. 9.', say: 'To sú narodeniny. Meniny sú inokedy.' },
+        { text: '4. 2.', ok: true, say: 'Áno, 4. februára. Presne podľa slovenského kalendára.' },
+        { text: '14. 2.', say: 'To je Valentín. Oslavuje sa tiež, ale meniny to nie sú.' }
+      ]
+    },
+    {
       status: 'O VERONIKE', next: 'Posledná otázka',
-      q: 'Kam by s tebou Veronika rada išla?',
+      q: 'Kam by s tebou Verunka rada išla?',
       sub: 'Jedno z týchto miest je správne.',
       type: 'choice',
       options: [
@@ -455,7 +467,7 @@
   function routeText() {
     var lit = solved >= STEPS.length;
     var d = destText(solved).split('').map(function (c) { return c === '?' ? 'neznáme písmeno' : c; }).join(', ');
-    routeSr.textContent = 'Odlet: Brno. Cieľ: ' + (lit ? SECRET.nom : 'písmená v pomiešanom poradí: ' + d) + '. ' +
+    routeSr.textContent = 'Odlet: Brno. Cieľ: ' + (lit ? SECRET.nom : d) + '. ' +
       (checking() ? 'Kontrola: ' + quizSolved + ' zo ' + QUIZ.length : 'Splnené úlohy: ' + solved + ' zo ' + STEPS.length) + '.';
   }
 
@@ -856,8 +868,8 @@
     var r = radios[idx];
     var odkaz = (note.value || '').trim();
     var subject = (TEST ? '[TEST] ' : '') + SECRET.nom + ': rezervácia termínu ' + r.getAttribute('data-short');
-    var body = 'Ahoj,\n\ndoletel som na letisko, prešiel kontrolou a vyberám si let do ' + SECRET.gen + ' v termíne:\n' +
-      r.getAttribute('data-label') + '\n' + (odkaz ? '\n' + odkaz + '\n' : '') + '\nJiří\n\nP. S. Na muzikál s tebou pôjdem.';
+    var body = 'Milý Ježiško,\n\ndoletel som na letisko, prešiel kontrolou a vyberám si let s Verunkou do ' + SECRET.gen + ' v termíne:\n' +
+      r.getAttribute('data-label') + '\n' + (odkaz ? '\n' + odkaz + '\n' : '') + '\nĎakujem,\nJiří\n\nP. S. Na muzikál s Verunkou pôjdem.';
     return { subject: subject, body: body };
   }
 
@@ -1002,7 +1014,7 @@
   }
 
   function winSheet(byAuto) {
-    if (byAuto) $('#g-win-text').textContent = 'Autopilot ťa doniesol až na letisko. Teraz ťa čaká odbavenie a na jeho konci zistíš, kam spolu letíme.';
+    if (byAuto) $('#g-win-text').textContent = 'Autopilot ťa doniesol až na letisko. Teraz ťa čaká odbavenie a na jeho konci zistíš, kam letíš s Verunkou.';
     setTimeout(function () {
       try { $('#g-done').focus({ preventScroll: true }); } catch (e) {}
     }, 500);
